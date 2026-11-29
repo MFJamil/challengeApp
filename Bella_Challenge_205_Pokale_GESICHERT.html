@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#5d43c2" />
+    <meta name="description" content="Lern-Challenges" />
+    <title>Challenge-Welt</title>
+    <link rel="stylesheet" href="bella-assets/challenge.css" />
+    <script src="bella-assets/question-bank.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>🏆 Challenge-Welt</h1>
+      <div>Selber rechnen · besser werden · Pokale sammeln</div>
+    </header>
+    <p id="questionBankStatus" class="panel" role="status">
+      Spieler und Fragen werden geladen …
+    </p>
+    <main inert>
+      <section class="panel" id="home">
+        <h2>Deine Abenteuer</h2>
+        <div
+          id="players"
+          class="row"
+          role="group"
+          aria-label="Spielerauswahl"
+        ></div>
+        <p id="welcome" class="muted">Wähle zuerst deinen Namen.</p>
+        <div id="tiles" class="grid hide">
+          <button class="tile" onclick="startQuiz('sach')">
+            <span class="emoji">🌦️</span><strong>Sachkunde</strong
+            ><small>Wasser · Wetter · Natur</small></button
+          ><button class="tile" onclick="openMath()">
+            <span class="emoji">🔢</span><strong>Mathe</strong
+            ><small
+              ><span id="mathTileCount">4 Mathe-Challenges</span></small
+            ></button
+          ><button class="tile" onclick="startQuiz('de')">
+            <span class="emoji">📖</span><strong>Deutsch</strong
+            ><small>Rechtschreibung & Sprache</small></button
+          ><button class="tile" onclick="startQuiz('en')">
+            <span class="emoji">🇬🇧</span><strong>Englisch</strong
+            ><small>Fun English</small></button
+          ><button class="tile" onclick="startQuiz('lang')">
+            <span class="emoji">🌍</span><strong>Sprachen</strong
+            ><small>Spanisch, Englisch, Deutsch</small></button
+          ><button class="tile" onclick="startQuiz('learn')">
+            <span class="emoji">🧠</span><strong>Lernen lernen</strong
+            ><small>5 Minuten täglich</small></button
+          ><button class="tile" onclick="startQuiz('history')">
+            <span class="emoji">🏰</span><strong>Wissen & Geschichte</strong
+            ><small>Geschichte & Quiz</small></button
+          ><button class="tile" onclick="startQuiz('spanish')">
+            <span class="emoji">🇪🇸</span><strong>Spanisch Anfänger</strong
+            ><small>¡Hola! · Erste Sätze & Abenteuer</small></button
+          ><button class="tile" onclick="startQuiz('latin')">
+            <span class="emoji">🏛️</span><strong>Latein</strong
+            ><small>Römische Abenteuer · Anfänger</small></button
+          ><button class="tile" onclick="startQuiz('etiquette')">
+            <span class="emoji">🤝</span><strong>🕵️ Mission Knigge</strong
+            ><small>Chaos-Agenten · spannende Fälle & warum?</small></button
+          ><button class="tile" onclick="bikeStart()">
+            <span class="emoji">🚲</span><strong>Fahrradführerschein</strong
+            ><small
+              >Mit Kinderbildern · Verkehrsregeln und Vorfahrt</small
+            ></button
+          ><button class="tile" onclick="moneyStart()">
+            <span class="emoji">🕵️</span><strong>Die Geldreise</strong
+            ><small
+              >Geld verdienen · sparen · anlegen · vier Unternehmen · 4
+              Level</small
+            ></button
+          ><button class="tile" onclick="millionStart()">
+            <span class="emoji">💰</span
+            ><strong>Die verrückte Millionen-Mission</strong
+            ><small>Vier Unternehmen · Umsatz, Gewinn & Anlegen lernen</small>
+          </button>
+        </div>
+        <div id="mathTiles" class="grid hide">
+          <button
+            id="clockTile"
+            class="tile hide"
+            onclick="openClock()"
+          >
+            <span class="emoji">🕒</span><strong>Uhrzeit</strong
+            ><small>Mit Uhrenbildern und 4 Lernstufen</small></button
+          ><button class="tile" onclick="start('times')">
+            <span class="emoji">✖️</span><strong>1×1 & Geteilt</strong
+            ><small>11er, 12er, 30 Aufgaben</small></button
+          ><button class="tile" onclick="start('school')">
+            <span class="emoji">🎒</span><strong>Schul-Mathe</strong
+            ><small
+              >Aufgaben aus der Mathearbeit + neue Varianten</small
+            ></button
+          ><button class="tile" onclick="start('plus')">
+            <span class="emoji">➕</span><strong>Plus & Minus bis 1000</strong
+            ><small>Erst einfach, später schwerer</small>
+          </button>
+        </div>
+        <button
+          id="mathBack"
+          class="secondary hide"
+          onclick="closeMath()"
+        >
+          ← Alle Challenges
+        </button>
+        <div class="hide" id="oldMath">
+          <button class="tile" onclick="start('times')">
+            <span class="emoji">✖️</span><strong>1×1 & Geteilt</strong
+            ><small>Auch 11er und 12er · 30 Aufgaben</small></button
+          ><button class="tile" onclick="start('school')">
+            <span class="emoji">🎒</span><strong>Schul-Mathe</strong
+            ><small
+              >Aufgaben aus der Mathearbeit + neue Varianten</small
+            ></button
+          ><button class="tile" onclick="start('plus')">
+            <span class="emoji">➕</span><strong>Plus & Minus bis 1000</strong
+            ><small>Start einfach · wird später schwerer</small>
+          </button>
+        </div>
+        <div id="mathGate" class="math-gate hide" aria-live="polite"></div>
+        <div id="dailyStats" class="hide daily-summary"></div>
+        <div id="stats" class="hide"></div>
+        <p class="muted">
+          Neue Fragenpools werden erst nach 10 richtigen Antworten in Folge bei
+          jeder Frage freigegeben. Die Freigabe ersetzt noch nicht automatisch
+          die Inhalte: Neue Fragen müssen in einer aktualisierten Version
+          bereitgestellt werden.
+        </p>
+        <div class="hidden-admin">
+          <button class="secondary" onclick="toggleAdmin()">
+            ⚙️ Fortschritt sichern und laden
+          </button>
+          <div id="admin" class="hide">
+            <div class="row">
+              <button class="secondary" onclick="exportData()">
+                Daten sichern</button
+              ><label
+                class="secondary"
+                style="
+                  padding: 12px;
+                  border-radius: 12px;
+                  cursor: pointer;
+                  font-weight: 700;
+                "
+                >Daten laden<input
+                  type="file"
+                  accept="application/json"
+                  onchange="importData(event)"
+                  style="display: none"
+              /></label>
+            </div>
+            <p id="adminMsg" class="muted" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+      <section class="panel hide" id="moneyJourney">
+        <button class="secondary" onclick="goHome()">
+          ← Zur Übersicht
+        </button>
+        <h2>🕵️ Die große Geldreise</h2>
+        <div id="moneyContent"></div>
+      </section>
+      <section class="panel hide" id="million">
+        <button class="secondary" onclick="goHome()">
+          ← Zur Übersicht
+        </button>
+        <div id="millionPanel">
+          <h2>💶 Die verrückte Millionen-Mission</h2>
+          <p>Vier Unternehmen · Umsatz, Kosten und Gewinn</p>
+          <div id="mmContent"></div>
+        </div>
+      </section>
+      <section class="panel hide" id="quiz">
+        <button class="secondary" onclick="goHome()">
+          ← Alle Challenges
+        </button>
+        <h2 id="quizTitle"></h2>
+        <div id="sachAdventure" class="hide"></div>
+        <p id="quizStory"></p>
+        <p id="quizCount"></p>
+        <div class="big" id="quizQuestion" style="font-size: 1.35rem"></div>
+        <div id="quizOptions" class="grid"></div>
+        <p id="quizFeedback" aria-live="polite"></p>
+        <button
+          id="quizNext"
+          class="primary hide"
+          onclick="quizAdvance()"
+        >
+          Weiter →
+        </button>
+      </section>
+      <section class="panel hide" id="game">
+        <div class="row" style="justify-content: space-between">
+          <button class="secondary" onclick="goHome()">
+            ← Zurück</button
+          ><span id="gameWho" class="tag"></span>
+        </div>
+        <h2 id="gameTitle"></h2>
+        <div class="row" style="justify-content: space-between">
+          <span id="count"></span><span id="difficulty" class="tag"></span>
+        </div>
+        <div class="progress" style="margin-top: 10px">
+          <div id="bar" class="bar"></div>
+        </div>
+        <div class="big" id="question"></div>
+        <div id="compareArea" class="hide">
+          <p class="muted">Tippe das richtige Zeichen an:</p>
+          <div class="compare-choices">
+            <button
+              type="button"
+              onclick="submitCompare('<')"
+              aria-label="kleiner als"
+            >
+              &lt;</button
+            ><button
+              type="button"
+              onclick="submitCompare('>')"
+              aria-label="größer als"
+            >
+              &gt;</button
+            ><button
+              type="button"
+              onclick="submitCompare('=')"
+              aria-label="gleich"
+            >
+              =
+            </button>
+          </div>
+        </div>
+        <div id="inputArea">
+          <label for="answer">Deine Antwort:</label>
+          <div class="row" style="margin-top: 7px">
+            <input
+              id="answer"
+              type="number"
+              inputmode="numeric"
+              autocomplete="off"
+              onkeydown="if(event.key==='Enter')submitAnswer()"
+            /><button class="primary" onclick="submitAnswer()">
+              Prüfen ✓
+            </button>
+          </div>
+        </div>
+        <div id="feedback" class="hide feedback" aria-live="polite"></div>
+        <button
+          id="next"
+          class="primary hide"
+          onclick="nextQuestion()"
+        >
+          Nächste Aufgabe →
+        </button>
+      </section>
+      <section class="panel hide" id="result">
+        <div class="trophy">🏆</div>
+        <h2 id="resultTitle" style="text-align: center"></h2>
+        <p id="resultText" style="text-align: center"></p>
+        <div class="row" style="justify-content: center">
+          <button class="primary" onclick="currentType==='million'?millionStart():start(currentType)">
+            Noch eine Challenge!</button
+          ><button class="secondary" onclick="goHome()">
+            Zur Übersicht
+          </button>
+        </div>
+      </section>
+      <div class="footer">
+        Ohne Verbindung zu privaten ChatGPT-Chats · Fortschritt lokal
+        gespeichert
+      </div>
+      <section id="clockSection" class="panel hide">
+        <button class="secondary" onclick="clockExit()">
+          ← Zur Mathe-Übersicht
+        </button>
+        <h2>🕒 Uhrzeit-Challenge</h2>
+        <p id="clockStage" class="tag"></p>
+        <p id="clockProgress" class="muted"></p>
+        <div class="progress"><div class="bar" id="clockBar"></div></div>
+        <div class="clock-card">
+          <div
+            id="clockPrompt"
+            style="font-size: 1.35rem; font-weight: 750; margin: 16px 0"
+          ></div>
+          <div id="clockPicture"></div>
+          <div id="clockOptions" class="clock-options"></div>
+          <div id="clockFeedback" class="hide clock-explain"></div>
+          <button
+            class="primary hide"
+            id="clockNext"
+            style="margin-top: 12px"
+            onclick="clockNew()"
+          >
+            Nächste Aufgabe →
+          </button>
+        </div>
+      </section>
+      <section class="panel hide" id="parentReportPanel">
+        <h2>📊 Tagesbericht an Mama</h2>
+        <p>Schicke Mama deine heutigen Pokale und deinen Lernstand.</p>
+        <button
+          class="primary"
+          type="button"
+          onclick="sendParentReport()"
+        >
+          📤 Bericht an Mama senden
+        </button>
+        <p id="parentReportStatus" class="muted" aria-live="polite"></p>
+      </section>
+      <section class="panel hide" id="bikePanel">
+        <button class="secondary" onclick="goHome()">
+          ← Zur Übersicht
+        </button>
+        <h2>🚲 Fahrradführerschein</h2>
+        <iframe
+          title="Fahrradführerschein-Challenge"
+          id="bikeFrame"
+          style="
+            width: 100%;
+            height: 84vh;
+            border: 0;
+            border-radius: 18px;
+            background: #fff;
+          "
+          srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;de&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Fahrradführerschein – Bella &amp; Zac&lt;/title&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;bella-assets/bike.css&quot;&gt;&lt;main&gt;&lt;div class=&quot;panel&quot;&gt;&lt;h1&gt;🚲 Die Fahrrad-Detektive!&lt;/h1&gt;&lt;p&gt;Bella &amp; Zac · Bunte Bilder, echte Verkehrsregeln und spannende Rätsel&lt;/p&gt;&lt;p class=&quot;small&quot;&gt;Eigenständiges Übungsprogramm. Die bisherigen Lern-Challenges und Pokale werden nicht verändert.&lt;/p&gt;&lt;label for=&quot;child&quot;&gt;Deine Fahrrad-Mission&lt;/label&gt;&lt;strong id=&quot;bikePlayerName&quot;&gt;&lt;/strong&gt;&lt;button class=&quot;primary&quot; id=&quot;start&quot;&gt;Mission starten&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;game&quot; class=&quot;panel hidden&quot;&gt;&lt;p id=&quot;progress&quot;&gt;&lt;/p&gt;&lt;h2 id=&quot;heading&quot;&gt;&lt;/h2&gt;&lt;div class=&quot;art&quot; id=&quot;art&quot;&gt;&lt;/div&gt;&lt;p id=&quot;lesson&quot;&gt;&lt;/p&gt;&lt;h3 id=&quot;question&quot;&gt;&lt;/h3&gt;&lt;div id=&quot;answers&quot;&gt;&lt;/div&gt;&lt;div id=&quot;feedback&quot;&gt;&lt;/div&gt;&lt;button class=&quot;primary hidden&quot; id=&quot;next&quot;&gt;Nächste Frage →&lt;/button&gt;&lt;/div&gt;&lt;/main&gt;&lt;script src=&quot;bella-assets/bike.js&quot;&gt;&lt;/script&gt;&lt;/html&gt;"
+        ></iframe>
+      </section>
+    </main>
+  </body>
+</html>

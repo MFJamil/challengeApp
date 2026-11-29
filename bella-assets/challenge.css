@@ -1,0 +1,477 @@
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: #27233b;
+  background: #f7f5ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  background: linear-gradient(120deg, #5d43c2, #9375e8);
+  color: white;
+  padding: 23px 18px;
+  text-align: center;
+}
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 8px;
+}
+h2 {
+  font-size: 1.35rem;
+  margin: 4px 0 12px;
+}
+h3 {
+  margin: 12px 0;
+}
+main {
+  max-width: 760px;
+  margin: auto;
+  padding: 16px;
+}
+.panel {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 14px 0;
+  box-shadow: 0 4px 18px #30206413;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  min-height: 115px;
+  text-align: left;
+  background: #f4f0ff;
+  border: 2px solid #e8e0ff;
+  color: #2d2253;
+}
+.tile strong {
+  display: block;
+  font-size: 1.07rem;
+  margin: 8px 0 3px;
+}
+.tile small {
+  color: #645c77;
+}
+.tile .emoji {
+  font-size: 2rem;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+  border-radius: 13px;
+  padding: 12px 16px;
+  font-weight: 700;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #e1ad38;
+  outline-offset: 2px;
+}
+.primary {
+  background: #5d43c2;
+  color: white;
+}
+.secondary {
+  background: #eee9ff;
+  color: #4b338d;
+}
+.active {
+  background: #d8caff;
+  border: 2px solid #5d43c2;
+}
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.muted {
+  color: #655d74;
+  font-size: 0.94rem;
+}
+.hide {
+  display: none !important;
+}
+.big {
+  font-size: 2.2rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 16px 0;
+}
+.feedback {
+  border-radius: 12px;
+  padding: 12px;
+  background: #eef7ef;
+  margin: 12px 0;
+}
+.wrong {
+  background: #fff0e8;
+}
+.stat {
+  background: #f4f0ff;
+  border-radius: 12px;
+  padding: 10px;
+}
+.progress {
+  height: 12px;
+  background: #eee9f6;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: #5d43c2;
+  width: 0%;
+}
+input,
+textarea {
+  font: inherit;
+  border: 2px solid #ccc4e5;
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+}
+input[type='number'] {
+  max-width: 220px;
+  font-size: 1.5rem;
+  text-align: center;
+}
+textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+.trophy {
+  text-align: center;
+  font-size: 5rem;
+  line-height: 1.15;
+}
+.tag {
+  display: inline-block;
+  background: #e9e2ff;
+  color: #4d348d;
+  padding: 6px 10px;
+  border-radius: 100px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.footer {
+  text-align: center;
+  color: #746c84;
+  font-size: 0.8rem;
+  margin: 25px;
+}
+.small {
+  font-size: 0.85rem;
+}
+.hidden-admin {
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+  margin-top: 18px;
+}
+@media (max-width: 420px) {
+  .grid {
+    gap: 9px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .tile {
+    padding: 11px;
+  }
+}
+.player-icon {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  border-radius: 16px;
+  max-width: 100%;
+}
+.player-button {
+  padding: 7px;
+  min-width: 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+#quizStory {
+  font-size: 1.4rem;
+  line-height: 1.5;
+  font-weight: 650;
+  background: #f0eaff;
+  padding: 17px;
+  border-radius: 15px;
+}
+#quizQuestion {
+  font-size: 1.55rem !important;
+  line-height: 1.4;
+}
+.daily-summary {
+  background: #fff7dc;
+  border: 2px solid #f3d67b;
+  border-radius: 16px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.daily-summary strong {
+  font-size: 1.2rem;
+}
+/* Initiale sichtbar mittig auf der breiten Pokalschale, nicht auf dem Stiel */
+.trophy-cup {
+  position: relative;
+  display: inline-block;
+  font-size: 6rem;
+  line-height: 1.3;
+}
+.trophy-cup .cup-letter {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-size: 2.15rem;
+  line-height: 1;
+  font-weight: 1000;
+  color: #75400a;
+  text-shadow:
+    0 1px 1px #fff2a1,
+    0 -1px 1px #ad6b16;
+  pointer-events: none;
+}
+.math-motivation {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  font-weight: 750;
+  color: #4b338d;
+  margin: 16px auto;
+  max-width: 590px;
+}
+
+/* Mobile: ausgeschriebene Zahlen und lange Aufgaben bleiben innerhalb des Bildschirms. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+main,
+.panel,
+.grid,
+.tile,
+#question,
+#quizQuestion,
+#quizStory,
+#quizFeedback,
+#feedback,
+#resultText {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+.tile {
+  width: 100%;
+}
+.grid > * {
+  min-width: 0;
+}
+.math-gate {
+  background: #eee9ff;
+  border-radius: 14px;
+  padding: 13px;
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.locked-subject {
+  opacity: 0.48;
+  filter: grayscale(0.65);
+}
+.locked-subject:after {
+  content: ' 🔒';
+}
+.compare-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.compare-choices button {
+  font-size: 2rem;
+  padding: 14px 4px;
+  background: #eee9ff;
+  color: #4b338d;
+  border: 2px solid #d9ccff;
+}
+.compare-choices button:active {
+  background: #d8caff;
+}
+#question {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.clock-card {
+  max-width: 440px;
+  margin: 12px auto;
+  text-align: center;
+}
+.clock-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.clock-options button {
+  background: #eee9ff;
+  color: #38267c;
+  font-size: 1.25rem;
+  min-height: 65px;
+  border: 2px solid #d9ccff;
+}
+.clock-options button:disabled {
+  opacity: 0.65;
+}
+.clock-visual {
+  width: min(280px, 100%);
+  display: block;
+  margin: auto;
+}
+.clock-explain {
+  background: #fff5da;
+  border-radius: 15px;
+  padding: 14px;
+  margin-top: 12px;
+  font-size: 1.13rem;
+  line-height: 1.55;
+}
+#clockSection {
+  overflow-wrap: anywhere;
+}
+#clockFeedback svg {
+  max-width: 230px;
+}
+
+#sachAdventure {
+  background: linear-gradient(135deg, #e8f7ff, #f3edff);
+  padding: 16px;
+  border-radius: 20px;
+  margin: 14px 0;
+}
+#sachAdventure h3 {
+  font-size: 1.35rem;
+  margin: 4px 0 10px;
+}
+#sachAdventure p {
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+.sach-pics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.sach-pic {
+  background: white;
+  border-radius: 15px;
+  text-align: center;
+  padding: 12px 5px;
+  box-shadow: 0 3px 10px #a9a0cd33;
+}
+.sach-pic .art {
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  display: block;
+}
+.sach-pic b {
+  display: block;
+  font-size: 0.9rem;
+}
+.sach-quest {
+  font-weight: 800;
+  color: #50339b;
+}
+.sach-question-art {
+  font-size: 3.8rem;
+  text-align: center;
+  margin: 12px auto;
+  background: #eff8ff;
+  border-radius: 18px;
+  padding: 8px;
+}
+
+#millionPanel {
+  background: linear-gradient(145deg, #f8e7ff, #fff7d1);
+  border: 3px solid #b99af2;
+  border-radius: 22px;
+  padding: 18px;
+  margin: 14px 0;
+}
+#millionPanel .coin {
+  font-size: 2.3rem;
+  font-weight: 900;
+  color: #7c3e14;
+}
+#millionChoices {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+#millionChoices button {
+  background: #fff;
+  border: 2px solid #b69cfa;
+  color: #362369;
+  min-height: 62px;
+  text-align: left;
+  font-size: 1.05rem;
+}
+#millionChoices button:disabled {
+  opacity: 0.8;
+}
+#millionFeedback {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  margin-top: 12px;
+  font-weight: 700;
+}
+#millionStory {
+  font-size: 1.14rem;
+  line-height: 1.5;
+}
+#millionScore {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  margin: 12px 0;
+}
+#moneyJourney .moneyIntro {
+  background: #fff3d7;
+  border-radius: 16px;
+  padding: 16px;
+  line-height: 1.5;
+}
+#moneyJourney .moneyStory {
+  background: #f2ecff;
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+#moneyJourney .moneyFeedback {
+  background: #e6f8e8;
+  border-radius: 12px;
+  padding: 12px;
+  line-height: 1.5;
+}
+#moneyJourney h3 {
+  line-height: 1.4;
+}

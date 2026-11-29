@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "users": [
+    {
+      "id": "Bella",
+      "name": "Bella",
+      "logo": "bella.jpg",
+      "questionVersion": "advanced-v1"
+    },
+    {
+      "id": "Zac",
+      "name": "Zac",
+      "logo": "zac.jpg",
+      "clock": true,
+      "questionVersion": "standard-v1"
+    },
+    {
+      "id": "Ast",
+      "name": "Astrid",
+      "logo": "astrid.jpg",
+      "clock": true,
+      "questionVersion": "standard-v1"
+    }
+  ]
+}

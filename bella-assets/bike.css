@@ -1,0 +1,85 @@
+body {
+  font-family: system-ui, Arial;
+  background: linear-gradient(135deg, #fdf2ff, #e5f7ff);
+  color: #18314e;
+  margin: 0;
+  padding: 18px;
+}
+main {
+  max-width: 720px;
+  margin: auto;
+}
+.panel {
+  background: white;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 5px 22px #203a5a1b;
+  margin: 15px 0;
+}
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.4rem;
+}
+button {
+  width: 100%;
+  text-align: left;
+  border: 2px solid #bad5ed;
+  border-radius: 13px;
+  background: #fff;
+  padding: 15px;
+  margin: 7px 0;
+  font-size: 1.05rem;
+  color: #15365a;
+}
+button:active {
+  background: #def2ff;
+}
+button:disabled {
+  opacity: 0.75;
+}
+.primary {
+  background: linear-gradient(90deg, #6846c9, #a75bd3);
+  color: white;
+  text-align: center;
+  border: 0;
+  font-weight: bold;
+}
+.art {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #d9f3ff, #fff5d6);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #e5d9ff;
+}
+.scene-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.art svg {
+  filter: drop-shadow(2px 8px 3px #44608033);
+}
+.art svg {
+  max-height: 200px;
+  max-width: 100%;
+}
+.good {
+  background: #e2f7e8;
+  padding: 14px;
+  border-radius: 12px;
+}
+.bad {
+  background: #fff0d8;
+  padding: 14px;
+  border-radius: 12px;
+}
+.small {
+  color: #52657b;
+}
+.hidden {
+  display: none;
+}
