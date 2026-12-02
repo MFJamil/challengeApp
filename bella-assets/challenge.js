@@ -12,7 +12,9 @@ const defaultData = () => ({
 let data;
 try {
   data = JSON.parse(localStorage.getItem(KEY));
+  challengeLog('info', 'Storage', data ? 'Browser progress loaded' : 'No browser progress found');
 } catch {
+  challengeLog('warn', 'Storage', 'Browser progress could not be read');
   data = null;
 }
 if (!data || typeof data !== 'object' || Array.isArray(data)) data = defaultData();
@@ -45,6 +47,11 @@ if (publishedChallengeProgress && data.supabaseRevision !== publishedChallengePr
     if (Object.hasOwn(profiles, id)) data.profiles[id] = profiles[id];
   }
   data.supabaseRevision = revision;
+  challengeLog('info', 'Storage', 'Supabase snapshot applied');
+} else {
+  challengeLog('info', 'Storage', 'Using browser progress', {
+    snapshotAlreadyApplied: Boolean(publishedChallengeProgress),
+  });
 }
 // Zac: je ein Startpokal fuer Lernen lernen und Wissen & Geschichte, nicht Englisch.
 for (const category of ['learn', 'history']) {
@@ -61,9 +68,21 @@ if (data.zacStarterAwards20261030 && !data.zacEnglishAwardCorrection20261030) {
   if (record && Number(record.trophies) === 1) record.trophies = 0;
   data.zacEnglishAwardCorrection20261030 = true;
 }
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    challengeLog('debug', 'Storage', 'Browser progress saved');
+  } catch (error) {
+    challengeLog('error', 'Storage', 'Browser progress could not be saved');
+    throw error;
+  }
+}
+
 try {
-  localStorage.setItem(KEY, JSON.stringify(data));
-} catch (e) {}
+  save();
+} catch {
+  // Keep the app available when browser storage is unavailable.
+}
 let who = null,
   currentType = null,
   round = [],
@@ -75,8 +94,6 @@ let who = null,
   waiting = false;
 /** Look up a challenge element by ID. */
 const $ = (id) => document.getElementById(id),
-  /** Persist all player progress under the existing browser storage key. */
-  save = () => localStorage.setItem(KEY, JSON.stringify(data)),
   /** Generate an integer in the inclusive range from a to b. */
   random = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a,
   /**
@@ -129,6 +146,7 @@ function state(t, playerId = who) {
  */
 function bikeStart() {
   if (!who) return;
+  challengeLog('info', 'Activity', 'Bicycle challenge opened');
   $('bikeFrame').dataset.playerId = who;
   configureBikeFrame();
   show('bikePanel');
@@ -152,6 +170,7 @@ function configureBikeFrame() {
  * Show one challenge panel and hide the other panels managed by this function.
  */
 function show(id) {
+  challengeLog('debug', 'Activity', 'Panel opened', { panel: id });
   [
     'home',
     'game',
@@ -432,6 +451,7 @@ function preparePlayerQuestionVersion(player) {
 function choose(id) {
   const player = challengeUsers.get(id);
   if (!player || id === who) return;
+  challengeLog('info', 'Activity', 'Player selected');
   currentType = null;
   qt = null;
   who = id;
@@ -1264,6 +1284,7 @@ function submitCompare(symbol) {
   if (!['<', '>', '='].includes(q.ans)) return;
   const fb = $('feedback');
   fb.classList.remove('hide');
+  challengeLog('debug', 'Activity', 'Math answer graded', { type: currentType, correct: symbol === q.ans });
   if (symbol === q.ans) {
     fb.className = 'feedback';
     fb.textContent = 'Richtig! ⭐ Weiter geht’s!';
@@ -1292,6 +1313,7 @@ function submitAnswer() {
   let q = remedy || round[index],
     v = typeof q.ans === 'string' ? raw : Number(raw);
   $('feedback').classList.remove('hide');
+  challengeLog('debug', 'Activity', 'Math answer graded', { type: currentType, correct: v === q.ans });
   if (v === q.ans) {
     $('feedback').className = 'feedback';
     $('feedback').textContent = remedy
@@ -1420,6 +1442,7 @@ function renderPlayerTrophy() {
  * player’s result.
  */
 function finish() {
+  challengeLog('info', 'Activity', 'Math round completed', { type: currentType });
   delete state(currentType).inProgress;
   renderPlayerTrophy();
   const s = state(currentType);
@@ -1909,6 +1932,7 @@ function quizAnswer(i) {
   const st = state(qt);
   st.streaks ||= {};
   const key = String(idx);
+  challengeLog('debug', 'Activity', 'Quiz answer graded', { type: qt, correct: i === q.correctAnswerIndex });
   if (i !== q.correctAnswerIndex) {
     st.streaks[key] = 0;
     qwrong++;
@@ -1955,6 +1979,7 @@ function quizAdvance() {
  * result.
  */
 function quizFinish() {
+  challengeLog('info', 'Activity', 'Quiz round completed', { type: qt });
   delete state(qt).inProgress;
   document.getElementById('zacMathMotivation')?.remove();
   const st = state(qt);
@@ -1988,6 +2013,7 @@ const oldStart = start;
  * original math entry point.
  */
 start = function (type) {
+  challengeLog('info', 'Activity', 'Challenge selected', { type });
   if (topicQuestions(type)) return startQuiz(type);
   return oldStart(type);
 };

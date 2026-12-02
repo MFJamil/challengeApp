@@ -11,6 +11,7 @@ window.addEventListener('message', function (event) {
   st.perfect = (Number(st.perfect) || 0) + 1;
   awardDaily('bike', playerId);
   save();
+  challengeLog('info', 'Activity', 'Bicycle challenge completed');
   if (who === playerId) updateStats();
 });
 

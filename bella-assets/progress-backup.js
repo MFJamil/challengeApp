@@ -19,7 +19,9 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       document.getElementById('backupMsgZB').textContent =
         'Sicherung erstellt. Bitte Datei aufbewahren.';
+      challengeLog('info', 'Activity', 'Progress backup downloaded');
     } catch (e) {
+      challengeLog('warn', 'Storage', 'Progress backup failed');
       document.getElementById('backupMsgZB').textContent = e.message;
     }
   };
@@ -44,8 +46,10 @@
       ensurePlayerProfiles(obj);
       obj.supabaseRevision = data.supabaseRevision;
       localStorage.setItem(KEY, JSON.stringify(obj));
+      challengeLog('info', 'Activity', 'Progress backup restored');
       location.reload();
     } catch (e) {
+      challengeLog('warn', 'Storage', 'Progress restore failed');
       document.getElementById('backupMsgZB').textContent =
         'Wiederherstellung fehlgeschlagen: ' + e.message;
     }
@@ -123,6 +127,7 @@ function millionStart() {
     alert('Zuerst die täglichen Pflichtaufgaben erledigen.');
     return;
   }
+  challengeLog('info', 'Activity', 'Million Mission opened');
   currentType = 'million';
   mmStage = 'choose';
   mmIndex = 0;
@@ -262,6 +267,7 @@ function mmRender() {
  * render the result.
  */
 function mmFinish() {
+  challengeLog('info', 'Activity', 'Million Mission completed');
   const st = state('million');
   delete st.missionProgress;
   st.businessTrophies ||= {};

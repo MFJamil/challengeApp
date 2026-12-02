@@ -1,5 +1,37 @@
 'use strict';
 
+function challengeLog(level, area, message, details = {}) {
+  console[level]('[Challenge-Welt][' + area + '] ' + message, details);
+}
+
+window.addEventListener('error', () => {
+  challengeLog('error', 'App', 'Unhandled browser error');
+});
+window.addEventListener('unhandledrejection', () => {
+  challengeLog('error', 'App', 'Unhandled promise rejection');
+});
+
+async function fetchSupabase(operation, endpoint, options) {
+  const start = performance.now();
+  challengeLog('info', 'Supabase', 'Request started', { operation });
+  try {
+    const response = await fetch(endpoint, options);
+    challengeLog(response.ok ? 'info' : 'warn', 'Supabase', 'HTTP response', {
+      operation,
+      status: response.status,
+      durationMs: Math.round(performance.now() - start),
+    });
+    return response;
+  } catch (error) {
+    challengeLog('warn', 'Supabase', 'Request failed before an HTTP response', {
+      operation,
+      timedOut: error instanceof DOMException && error.name === 'TimeoutError',
+      durationMs: Math.round(performance.now() - start),
+    });
+    throw error;
+  }
+}
+
 /**
  * Configuration and startup
  *
@@ -45,7 +77,10 @@ function loadQuestionBankScript(name) {
     const script = document.createElement('script');
     script.src = new URL(name, questionBankAsset).href;
     script.onload = resolve;
-    script.onerror = () => reject(new Error('Could not load ' + name));
+    script.onerror = () => {
+      challengeLog('error', 'App', 'Script failed to load', { script: name });
+      reject(new Error('Could not load ' + name));
+    };
     document.head.append(script);
   });
 }
@@ -222,19 +257,26 @@ async function readSupabaseConfig() {
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     });
-    if (configResponse.status === 404) return null;
+    if (configResponse.status === 404) {
+      challengeLog('info', 'Supabase', 'Configuration file unavailable', { status: 404 });
+      return null;
+    }
     if (!configResponse.ok) {
       throw new Error('supabase.json HTTP ' + configResponse.status);
     }
     const config = await configResponse.json();
-    if (!config.url && !config.publishableKey) return null;
+    if (!config.url && !config.publishableKey) {
+      challengeLog('info', 'Supabase', 'Database access is disabled in configuration');
+      return null;
+    }
     const url = new URL(config.url);
     if (url.protocol !== 'https:' || !config.publishableKey?.startsWith('sb_publishable_')) {
       throw new Error('Supabase requires an HTTPS URL and a publishable key');
     }
+    challengeLog('info', 'Supabase', 'Configuration loaded', { loadProgress: config.loadProgress === true });
     return { ...config, url: url.origin };
-  } catch (error) {
-    console.warn('Using local data because Supabase configuration could not be loaded.', error);
+  } catch {
+    challengeLog('warn', 'Supabase', 'Configuration could not be loaded or validated');
     return null;
   }
 }
@@ -244,13 +286,14 @@ async function readPublishedRow(config, table, filters, accessToken) {
   endpoint.search = new URLSearchParams(filters);
   const headers = { apikey: config.publishableKey };
   if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
-  const response = await fetch(endpoint, {
+  const response = await fetchSupabase(table + ' read', endpoint, {
     headers,
     cache: 'no-store',
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error('Supabase HTTP ' + response.status);
   const [row] = await response.json();
+  challengeLog('info', 'Supabase', row ? 'Row returned' : 'No row returned', { table });
   return row;
 }
 
@@ -262,11 +305,13 @@ async function readHostedQuestions(players, config) {
       })) ?? {};
       validateQuestionBank(questions);
       validateChallengeUsers(players, questions.versions);
+      challengeLog('info', 'App', 'Using questions from Supabase');
       return questions;
     }
-  } catch (error) {
-    console.warn('Using bundled questions because Supabase could not be loaded.', error);
+  } catch {
+    challengeLog('warn', 'Supabase', 'Question bank could not be read or validated');
   }
+  challengeLog('info', 'App', 'Loading bundled questions');
   return readStaticConfig('questions.json');
 }
 
@@ -289,8 +334,8 @@ async function readHostedProgress(config, session) {
       throw new Error('Invalid Supabase progress snapshot');
     }
     return { revision, profiles };
-  } catch (error) {
-    console.warn('Using browser progress because Supabase progress could not be loaded.', error);
+  } catch {
+    challengeLog('warn', 'Supabase', 'Progress snapshot could not be read or validated');
     return null;
   }
 }
@@ -302,7 +347,8 @@ function progressSessionKey(config) {
 async function requestProgressSession(config, grant, credentials) {
   const endpoint = new URL('/auth/v1/token', config.url);
   endpoint.searchParams.set('grant_type', grant);
-  const response = await fetch(endpoint, {
+  const operation = grant === 'password' ? 'Sign in' : 'Refresh session';
+  const response = await fetchSupabase(operation, endpoint, {
     method: 'POST',
     headers: { apikey: config.publishableKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(credentials),
@@ -320,6 +366,7 @@ async function requestProgressSession(config, grant, credentials) {
     expires_at: expires_at ?? Math.floor(Date.now() / 1000) + expires_in,
   };
   sessionStorage.setItem(progressSessionKey(config), JSON.stringify(session));
+  challengeLog('info', 'Supabase', 'Session saved in browser', { operation });
   return session;
 }
 
@@ -333,6 +380,7 @@ async function readProgressSession(config) {
       refresh_token: session.refresh_token,
     });
   } catch {
+    challengeLog('warn', 'Supabase', 'Saved session could not be read or refreshed');
     return null;
   }
 }
@@ -356,6 +404,7 @@ function renderProgressLogin(config, session) {
     const fields = new FormData(form);
     const button = form.querySelector('button');
     button.disabled = true;
+    challengeLog('info', 'Activity', 'Sign-in submitted');
     status.textContent = 'Anmeldung läuft …';
     try {
       await requestProgressSession(config, 'password', {
@@ -364,6 +413,7 @@ function renderProgressLogin(config, session) {
       });
       location.reload();
     } catch {
+      challengeLog('warn', 'Activity', 'Sign-in failed');
       status.textContent = 'Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten und Verbindung.';
       button.disabled = false;
     } finally {
@@ -372,6 +422,7 @@ function renderProgressLogin(config, session) {
   });
   signOut.addEventListener('click', () => {
     sessionStorage.removeItem(progressSessionKey(config));
+    challengeLog('info', 'Activity', 'Signed out');
     location.reload();
   });
 }
@@ -383,7 +434,9 @@ let progressStorageKey = 'zb-challenge-v2';
  * Load the hosted configuration or the generated copy when opened from disk.
  */
 async function readChallengeConfig() {
+  challengeLog('info', 'App', 'Startup began');
   if (questionBankAsset.protocol === 'file:') {
+    challengeLog('info', 'App', 'Loading offline question bank');
     await loadQuestionBankScript('questions.offline.js');
     return offlineChallengeConfig;
   }
@@ -429,9 +482,10 @@ Promise.all([readChallengeConfig(), challengeDomReady])
     renderProgressLogin(config, session);
     document.querySelector('main').inert = false;
     document.getElementById('questionBankStatus').hidden = true;
+    challengeLog('info', 'App', 'Startup complete');
   })
-  .catch((error) => {
-    console.error(error);
+  .catch(() => {
+    challengeLog('error', 'App', 'Startup failed');
     challengeDomReady.then(() => {
       document.getElementById('questionBankStatus').textContent =
         'Die Spieler oder Fragen konnten nicht geladen werden. Bitte lade die Seite neu.';

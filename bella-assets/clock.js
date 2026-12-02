@@ -62,6 +62,7 @@
     clockRoundStage = clockState().stage;
     show('clockSection');
     clockNew();
+    challengeLog('info', 'Activity', 'Clock challenge opened');
   };
   /** Leave the clock challenge and reopen the math menu. */
   window.clockExit = function () {
@@ -186,6 +187,7 @@
   }
   /** Award the clock trophy and display the selected player’s round result. */
   function clockFinish() {
+    challengeLog('info', 'Activity', 'Clock round completed');
     const st = state('clock');
     st.trophies++;
     if (clockRoundErrors === 0) st.perfect++;
