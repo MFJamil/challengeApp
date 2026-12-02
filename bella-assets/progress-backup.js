@@ -9,7 +9,7 @@
   // Download the current browser snapshot as a backup file.
   document.getElementById('backupZB').onclick = function () {
     try {
-      const raw = localStorage.getItem('zb-challenge-v2');
+      const raw = localStorage.getItem(KEY);
       if (!raw) throw Error('Keine gespeicherten Daten gefunden');
       const blob = new Blob([raw], { type: 'application/json' });
       const a = document.createElement('a');
@@ -42,7 +42,8 @@
       )
         return;
       ensurePlayerProfiles(obj);
-      localStorage.setItem('zb-challenge-v2', JSON.stringify(obj));
+      obj.supabaseRevision = data.supabaseRevision;
+      localStorage.setItem(KEY, JSON.stringify(obj));
       location.reload();
     } catch (e) {
       document.getElementById('backupMsgZB').textContent =

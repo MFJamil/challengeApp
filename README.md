@@ -45,7 +45,83 @@ For a repository named `OWNER/REPOSITORY`, the usual site address is
 To publish later updates, commit and push them to `main`; the same workflow
 will publish the updated page and assets.
 
-## Saved progress
+## Supabase question bank
+
+The hosted app can read its question bank from Supabase. It uses
+`bella-assets/questions.json` if Supabase is disabled or the remote bank
+fails to load or validate. Opening the HTML directly from disk uses the
+generated offline question bank.
+
+1. Run [question-bank.sql](supabase/question-bank.sql) in the Supabase SQL
+   Editor to create the table and its read policy.
+2. In PowerShell, copy the initial upsert from the bundled bank to the clipboard.
+   Paste it into a new Supabase SQL Editor query and run it. Repeat this step
+   to publish subsequent changes to `questions.json`.
+
+   ```powershell
+   @'
+   const bank = require('./bella-assets/questions.json');
+   const json = JSON.stringify(bank).replaceAll("'", "''");
+   console.log(`insert into public.challenge_question_bank (id, questions)
+   values ('current', '${json}'::jsonb)
+   on conflict (id) do update set questions = excluded.questions;`);
+   '@ | node | Set-Clipboard
+   ```
+
+3. Set `url` and `publishableKey` in
+   [bella-assets/supabase.json](bella-assets/supabase.json) using the Project URL
+   and publishable key from Supabase's **Connect** dialog. Deploy as usual.
+   The config and question bank are public, including answer keys. Keep secret
+   keys and database passwords out of the config.
+   [Supabase API key documentation](https://supabase.com/docs/guides/getting-started/api-keys)
+
+## Load saved progress from Supabase
+
+1. Run [progress.sql](supabase/progress.sql) in the Supabase SQL Editor.
+   Create or choose an email/password user under **Authentication → Users**
+   and copy their user ID. Each account can read only its own snapshot.
+2. Export a save with **Pokale & Fortschritt sichern → Daten sichern**.
+   From the project directory, generate the SQL below with the path to the
+   backup, the Auth user's ID, and the player IDs the account should be able
+   to access. Paste the clipboard into the Supabase SQL Editor and run it.
+
+   ```powershell
+   @'
+   const fs = require('node:fs');
+   const [file, userId, ...playerIds] = process.argv.slice(2);
+   if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(userId)) {
+     throw new Error('Expected a Supabase Auth user ID');
+   }
+   const { profiles } = JSON.parse(fs.readFileSync(file, 'utf8'));
+   if (!profiles || typeof profiles !== 'object' || Array.isArray(profiles)) {
+     throw new Error('Expected a full challenge backup');
+   }
+   if (!playerIds.length || playerIds.some(id => !Object.hasOwn(profiles, id))) {
+     throw new Error('Specify player IDs from the backup');
+   }
+   const selected = Object.fromEntries(playerIds.map(id => [id, profiles[id]]));
+   const json = JSON.stringify(selected).replaceAll("'", "''");
+   console.log(`insert into public.challenge_progress (user_id, profiles)
+   values ('${userId}', '${json}'::jsonb)
+   on conflict (user_id) do update
+   set profiles = excluded.profiles, revision = excluded.revision;`);
+   '@ | node - 'C:\path\to\backup.json' 'AUTH-USER-ID' Bella Zac | Set-Clipboard
+   ```
+
+3. Add `"loadProgress": true` to [supabase.json](bella-assets/supabase.json),
+   alongside the existing project URL and publishable key. Deploy the site,
+   then sign in under **Supabase-Spielstand**.
+
+The hosted app checks for progress at startup while the tab is signed in.
+A new snapshot revision replaces the local progress for the players it
+includes. Reloading the same revision preserves subsequent local play.
+Each signed-in account has its own browser save. When a snapshot cannot be
+fetched, the app uses that account's browser save while its session is
+available. New scores are saved in the browser. To publish them to other
+devices, export a fresh backup and repeat the SQL import. The bicycle
+checkpoint is stored separately and is outside the progress snapshot.
+
+## Browser-only saved progress
 
 Challenge progress is stored in this browser's local storage, not on GitHub.
 Browser storage is separated by site origin, so progress from a local file or

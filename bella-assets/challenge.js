@@ -1,5 +1,5 @@
 'use strict';
-const KEY = 'zb-challenge-v2';
+const KEY = progressStorageKey;
 
 // Saved progress and compatibility with earlier versions of this page.
 /**
@@ -11,10 +11,11 @@ const defaultData = () => ({
 });
 let data;
 try {
-  data = JSON.parse(localStorage.getItem(KEY)) || defaultData();
+  data = JSON.parse(localStorage.getItem(KEY));
 } catch {
-  data = defaultData();
+  data = null;
 }
+if (!data || typeof data !== 'object' || Array.isArray(data)) data = defaultData();
 /**
  * Create missing progress records for configured and legacy players while
  * retaining saved profiles.
@@ -38,6 +39,13 @@ function ensurePlayerProfiles(snapshot) {
   }
 }
 ensurePlayerProfiles(data);
+if (publishedChallengeProgress && data.supabaseRevision !== publishedChallengeProgress.revision) {
+  const { revision, profiles } = publishedChallengeProgress;
+  for (const id of challengeUsers.keys()) {
+    if (Object.hasOwn(profiles, id)) data.profiles[id] = profiles[id];
+  }
+  data.supabaseRevision = revision;
+}
 // Zac: je ein Startpokal fuer Lernen lernen und Wissen & Geschichte, nicht Englisch.
 for (const category of ['learn', 'history']) {
   const record = (data.profiles.Zac[category] ||= {

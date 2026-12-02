@@ -15,9 +15,39 @@
       <div>Selber rechnen · besser werden · Pokale sammeln</div>
     </header>
     <p id="questionBankStatus" class="panel" role="status">
-      Spieler und Fragen werden geladen …
+      Spieler, Fragen und Spielstände werden geladen …
     </p>
     <main inert>
+      <section id="progressAccount" class="panel" hidden>
+        <h2>Supabase-Spielstand</h2>
+        <form method="post">
+          <label>E-Mail <input type="email" name="email" autocomplete="username" required /></label>
+          <label>Passwort <input type="password" name="password" autocomplete="current-password" required /></label>
+          <button type="submit" class="primary">Anmelden</button>
+        </form>
+        <button id="progressSignOut" type="button" class="secondary" hidden>Abmelden</button>
+        <p id="progressStatus" role="status"></p>
+      </section>
+      <section id="progressAccount" class="panel" hidden>
+        <h2>Supabase-Spielstand</h2>
+        <form method="post">
+          <label>E-Mail <input type="email" name="email" autocomplete="username" required /></label>
+          <label>Passwort <input type="password" name="password" autocomplete="current-password" required /></label>
+          <button type="submit" class="primary">Anmelden</button>
+        </form>
+        <button id="progressSignOut" type="button" class="secondary" hidden>Abmelden</button>
+        <p id="progressStatus" role="status"></p>
+      </section>
+      <section id="progressAccount" class="panel" hidden>
+        <h2>Supabase-Spielstand</h2>
+        <form method="post">
+          <label>E-Mail <input type="email" name="email" autocomplete="username" required /></label>
+          <label>Passwort <input type="password" name="password" autocomplete="current-password" required /></label>
+          <button type="submit" class="primary">Anmelden</button>
+        </form>
+        <button id="progressSignOut" type="button" class="secondary" hidden>Abmelden</button>
+        <p id="progressStatus" role="status"></p>
+      </section>
       <section class="panel" id="home">
         <h2>Deine Abenteuer</h2>
         <div

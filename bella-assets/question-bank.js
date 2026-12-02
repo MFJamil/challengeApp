@@ -15,7 +15,7 @@
  *
  * Publish both files for HTTP hosting. For file URLs, run
  * node bella-assets/sync-questions.cjs after changing either JSON file.
- * Scores and checkpoints live in browser storage under zb-challenge-v2.
+ * Scores and checkpoints use the browser save for the current account.
  * The bicycle iframe stores its checkpoint separately by player ID.
  */
 const questionBankAsset = new URL('.', document.currentScript.src);
@@ -216,20 +216,189 @@ async function readStaticConfig(name) {
   return response.json();
 }
 
+async function readSupabaseConfig() {
+  try {
+    const configResponse = await fetch(new URL('supabase.json', questionBankAsset), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (configResponse.status === 404) return null;
+    if (!configResponse.ok) {
+      throw new Error('supabase.json HTTP ' + configResponse.status);
+    }
+    const config = await configResponse.json();
+    if (!config.url && !config.publishableKey) return null;
+    const url = new URL(config.url);
+    if (url.protocol !== 'https:' || !config.publishableKey?.startsWith('sb_publishable_')) {
+      throw new Error('Supabase requires an HTTPS URL and a publishable key');
+    }
+    return { ...config, url: url.origin };
+  } catch (error) {
+    console.warn('Using local data because Supabase configuration could not be loaded.', error);
+    return null;
+  }
+}
+
+async function readPublishedRow(config, table, filters, accessToken) {
+  const endpoint = new URL('/rest/v1/' + table, config.url);
+  endpoint.search = new URLSearchParams(filters);
+  const headers = { apikey: config.publishableKey };
+  if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+  const response = await fetch(endpoint, {
+    headers,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error('Supabase HTTP ' + response.status);
+  const [row] = await response.json();
+  return row;
+}
+
+async function readHostedQuestions(players, config) {
+  try {
+    if (config) {
+      const { questions } = (await readPublishedRow(config, 'challenge_question_bank', {
+        id: 'eq.current', select: 'questions',
+      })) ?? {};
+      validateQuestionBank(questions);
+      validateChallengeUsers(players, questions.versions);
+      return questions;
+    }
+  } catch (error) {
+    console.warn('Using bundled questions because Supabase could not be loaded.', error);
+  }
+  return readStaticConfig('questions.json');
+}
+
+async function readHostedProgress(config, session) {
+  if (!session) return null;
+  try {
+    const row = await readPublishedRow(config, 'challenge_progress', {
+      user_id: 'eq.' + session.user.id,
+      select: 'revision,profiles',
+    }, session.access_token);
+    if (!row) return null;
+    const { revision, profiles } = row;
+    if (
+      typeof revision !== 'string' || !revision ||
+      !profiles || typeof profiles !== 'object' || Array.isArray(profiles) ||
+      !Object.values(profiles).every(
+        (profile) => profile && typeof profile === 'object' && !Array.isArray(profile),
+      )
+    ) {
+      throw new Error('Invalid Supabase progress snapshot');
+    }
+    return { revision, profiles };
+  } catch (error) {
+    console.warn('Using browser progress because Supabase progress could not be loaded.', error);
+    return null;
+  }
+}
+
+function progressSessionKey(config) {
+  return 'challenge-progress-session:' + config.url;
+}
+
+async function requestProgressSession(config, grant, credentials) {
+  const endpoint = new URL('/auth/v1/token', config.url);
+  endpoint.searchParams.set('grant_type', grant);
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { apikey: config.publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Supabase Auth HTTP ' + response.status);
+  const { user, access_token, refresh_token, expires_at, expires_in } = await response.json();
+  if (!user?.id || !access_token || !refresh_token) {
+    throw new Error('Invalid Supabase session');
+  }
+  const session = {
+    user: { id: user.id },
+    access_token,
+    refresh_token,
+    expires_at: expires_at ?? Math.floor(Date.now() / 1000) + expires_in,
+  };
+  sessionStorage.setItem(progressSessionKey(config), JSON.stringify(session));
+  return session;
+}
+
+async function readProgressSession(config) {
+  if (config?.loadProgress !== true) return null;
+  try {
+    const session = JSON.parse(sessionStorage.getItem(progressSessionKey(config)));
+    if (!session) return null;
+    if (session.expires_at * 1000 > Date.now() + 30000) return session;
+    return await requestProgressSession(config, 'refresh_token', {
+      refresh_token: session.refresh_token,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function renderProgressLogin(config, session) {
+  if (config?.loadProgress !== true) return;
+  const panel = document.getElementById('progressAccount');
+  const form = panel.querySelector('form');
+  const signOut = document.getElementById('progressSignOut');
+  const status = document.getElementById('progressStatus');
+  panel.hidden = false;
+  form.hidden = Boolean(session);
+  signOut.hidden = !session;
+  if (session) {
+    status.textContent = publishedChallengeProgress
+      ? 'Supabase-Spielstand geladen.'
+      : 'Kein Supabase-Spielstand verfügbar. Dieser Browser wird verwendet.';
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const button = form.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Anmeldung läuft …';
+    try {
+      await requestProgressSession(config, 'password', {
+        email: fields.get('email').trim(),
+        password: fields.get('password'),
+      });
+      location.reload();
+    } catch {
+      status.textContent = 'Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten und Verbindung.';
+      button.disabled = false;
+    } finally {
+      form.elements.password.value = '';
+    }
+  });
+  signOut.addEventListener('click', () => {
+    sessionStorage.removeItem(progressSessionKey(config));
+    location.reload();
+  });
+}
+
+let publishedChallengeProgress = null;
+let progressStorageKey = 'zb-challenge-v2';
+
 /**
- * Load the hosted JSON files in parallel or the generated configuration when
- * opened from disk.
+ * Load the hosted configuration or the generated copy when opened from disk.
  */
 async function readChallengeConfig() {
   if (questionBankAsset.protocol === 'file:') {
     await loadQuestionBankScript('questions.offline.js');
     return offlineChallengeConfig;
   }
-  const [questions, players] = await Promise.all([
-    readStaticConfig('questions.json'),
+  const [players, config] = await Promise.all([
     readStaticConfig('users.json'),
+    readSupabaseConfig(),
   ]);
-  return { questions, players };
+  const [questions, { session, progress }] = await Promise.all([
+    readHostedQuestions(players, config),
+    readProgressSession(config).then(async (session) => ({
+      session,
+      progress: await readHostedProgress(config, session),
+    })),
+  ]);
+  return { questions, players, progress, config, session };
 }
 
 const challengeDomReady = new Promise((resolve) => {
@@ -239,11 +408,13 @@ const challengeDomReady = new Promise((resolve) => {
 // Validate before loading the ordered classic scripts. Each script can use
 // globals set by earlier scripts and the picker stays disabled until startup.
 Promise.all([readChallengeConfig(), challengeDomReady])
-  .then(async ([{ questions, players }]) => {
+  .then(async ([{ questions, players, progress, config, session }]) => {
     validateQuestionBank(questions);
     validateChallengeUsers(players, questions.versions);
     questionBank = questions;
     challengeUsers = new Map(players.users.map((user) => [user.id, user]));
+    publishedChallengeProgress = progress ?? null;
+    if (session) progressStorageKey += ':' + config.url + ':' + session.user.id;
     for (const name of [
       'challenge.js',
       'clock.js',
@@ -255,6 +426,7 @@ Promise.all([readChallengeConfig(), challengeDomReady])
       await loadQuestionBankScript(name);
     }
     renderPlayerPicker();
+    renderProgressLogin(config, session);
     document.querySelector('main').inert = false;
     document.getElementById('questionBankStatus').hidden = true;
   })
