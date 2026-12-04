@@ -11,7 +11,7 @@
   </head>
   <body>
     <header>
-      <h1>🏆 Challenge-Welt<span style="font-size: x-small">1.0.2</span></h1>
+      <h1>🏆 Challenge-Welt<span style="font-size: x-small">1.0.3</span></h1>
       <div>Selber rechnen · besser werden · Pokale sammeln</div>
     </header>
     <p id="questionBankStatus" class="panel" role="status">
@@ -42,13 +42,13 @@
       </section>
       -->
       <section id="progressAccount" class="panel" hidden>
-        <h2>Supabase-Spielstand</h2>
+        <h2>Login</h2>
         <form method="post">
           <label>E-Mail <input type="email" name="email" autocomplete="username" required /></label>
           <label>Passwort <input type="password" name="password" autocomplete="current-password" required /></label>
           <button type="submit" class="primary">Anmelden</button>
         </form>
-        <button id="progressSignOut" type="button" class="secondary" hidden>Abmelden</button>
+        <button id="progressSignOut" type="button" class="secondary" style="margin-top: 15px;" hidden>Abmelden</button>
         <p id="progressStatus" role="status"></p>
       </section>
 
@@ -189,6 +189,7 @@
           </div>
         </div>
       </section>
+
       <section class="panel hide" id="moneyJourney">
         <button class="secondary" onclick="goHome()">
           ← Zur Übersicht
@@ -196,6 +197,7 @@
         <h2>🕵️ Die große Geldreise</h2>
         <div id="moneyContent"></div>
       </section>
+
       <section class="panel hide" id="million">
         <button class="secondary" onclick="goHome()">
           ← Zur Übersicht
@@ -206,6 +208,7 @@
           <div id="mmContent"></div>
         </div>
       </section>
+
       <section class="panel hide" id="quiz">
         <button class="secondary" onclick="goHome()">
           ← Alle Challenges
@@ -225,6 +228,7 @@
           Weiter →
         </button>
       </section>
+
       <section class="panel hide" id="game">
         <div class="row" style="justify-content: space-between">
           <button class="secondary" onclick="goHome()">
@@ -286,6 +290,7 @@
           Nächste Aufgabe →
         </button>
       </section>
+
       <section class="panel hide" id="result">
         <div class="trophy">🏆</div>
         <h2 id="resultTitle" style="text-align: center"></h2>
@@ -298,6 +303,9 @@
           </button>
         </div>
       </section>
+
+
+
       <div class="footer">
         Ohne Verbindung zu privaten ChatGPT-Chats · Fortschritt lokal
         gespeichert
