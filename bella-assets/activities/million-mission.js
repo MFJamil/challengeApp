@@ -1,61 +1,6 @@
-// Attach local progress export and import controls when this script loads.
-(function () {
-  const box = document.createElement('section');
-  box.className = 'panel';
-  box.style.marginTop = '16px';
-  box.innerHTML =
-    '<h3>🛟 Pokale & Fortschritt sichern</h3><p>Die Daten bleiben auf diesem Gerät. Hier kannst du eine Sicherungsdatei speichern oder eine frühere Sicherung wieder einlesen.</p><button type="button" id="backupZB">📥 Daten sichern</button> <label style="display:inline-block;padding:12px;border:1px solid #aaa;border-radius:12px">📤 Sicherung einlesen<input type="file" id="restoreZB" accept="application/json,.json" style="display:block;max-width:220px"></label><p id="backupMsgZB" style="font-size:14px"></p>';
-  document.querySelector('main').appendChild(box);
-  // Download the current browser snapshot as a backup file.
-  document.getElementById('backupZB').onclick = function () {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (!raw) throw Error('Keine gespeicherten Daten gefunden');
-      const blob = new Blob([raw], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Bella_Pokale_Sicherung.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      document.getElementById('backupMsgZB').textContent =
-        'Sicherung erstellt. Bitte Datei aufbewahren.';
-      challengeLog('info', 'Activity', 'Progress backup downloaded');
-    } catch (e) {
-      challengeLog('warn', 'Storage', 'Progress backup failed');
-      document.getElementById('backupMsgZB').textContent = e.message;
-    }
-  };
-  // Validate a backup and confirm replacement before reloading the page.
-  document.getElementById('restoreZB').onchange = async function () {
-    try {
-      const file = this.files[0];
-      if (!file) return;
-      const obj = JSON.parse(await file.text());
-      if (
-        !obj.profiles ||
-        Array.isArray(obj.profiles) ||
-        typeof obj.profiles !== 'object'
-      )
-        throw Error('Keine gültige Sicherung für dieses Kind');
-      if (
-        !confirm(
-          'Aktuelle Daten durch diese Sicherung ersetzen? Bitte zuerst aktuelle Daten sichern.',
-        )
-      )
-        return;
-      ensurePlayerProfiles(obj);
-      obj.supabaseRevision = data.supabaseRevision;
-      localStorage.setItem(KEY, JSON.stringify(obj));
-      challengeLog('info', 'Activity', 'Progress backup restored');
-      location.reload();
-    } catch (e) {
-      challengeLog('warn', 'Storage', 'Progress restore failed');
-      document.getElementById('backupMsgZB').textContent =
-        'Wiederherstellung fehlgeschlagen: ' + e.message;
-    }
-  };
-})();
+'use strict';
 
+// Business selection, question flow, and saved Million Mission progress.
 const MM_BUSINESSES = questionBank.millionMission.businesses;
 /**
  * Resolve the active question pool by player, Million Mission level, and

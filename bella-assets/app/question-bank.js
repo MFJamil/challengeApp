@@ -1,7 +1,15 @@
 'use strict';
 
-function challengeLog(level, area, message, details = {}) {
-  console[level]('[Challenge-Welt][' + area + '] ' + message, details);
+// Pass diagnostic fields only. Session credentials and player saves stay out of logs.
+function challengeLog(level, area, message, details) {
+  const heading = `[Challenge-Welt][${area}] ${message}`;
+  let formattedDetails;
+  try {
+    formattedDetails = JSON.stringify(details, null, 2);
+  } catch {
+    formattedDetails = JSON.stringify({ error: 'Log details could not be serialized' }, null, 2);
+  }
+  console[level](formattedDetails === undefined ? heading : `${heading}\n${formattedDetails}`);
 }
 
 window.addEventListener('error', () => {
@@ -37,20 +45,20 @@ async function fetchSupabase(operation, endpoint, options) {
  *
  * users.json lists id, name, logo, questionVersion, and optional clock.
  * Keep id stable because it keys the player's saved progress. The logo path
- * is relative to bella-assets. Set clock to true to enable the clock topic.
+ * is relative to bella-assets/images. Set clock to true to enable the clock topic.
  *
  * questions.json holds shared pools at the top level. Under versions, each
  * named version can replace pools at the same paths. For example, a version's
  * topics.en replaces the whole English array. Omitted pools use shared data.
  * correctAnswerIndex is zero-based. School questions use prompt, ans, and
- * optional tip. Keep positions stable within a version when editing wording.
+ * optional tip. Published question revisions invalidate position-based saves.
  *
  * Publish both files for HTTP hosting. For file URLs, run
- * node bella-assets/sync-questions.cjs after changing either JSON file.
+ * node scripts/sync-questions.cjs after changing either JSON file.
  * Scores and checkpoints use the browser save for the current account.
  * The bicycle iframe stores its checkpoint separately by player ID.
  */
-const questionBankAsset = new URL('.', document.currentScript.src);
+const questionBankAsset = new URL('../', document.currentScript.src);
 let questionBank;
 let challengeUsers;
 
@@ -253,7 +261,7 @@ async function readStaticConfig(name) {
 
 async function readSupabaseConfig() {
   try {
-    const configResponse = await fetch(new URL('supabase.json', questionBankAsset), {
+    const configResponse = await fetch(new URL('data/supabase.json', questionBankAsset), {
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     });
@@ -297,22 +305,48 @@ async function readPublishedRow(config, table, filters, accessToken) {
   return row;
 }
 
-async function readHostedQuestions(players, config) {
+function applyQuestionAssignments(players, assignments) {
+  const knownIds = new Set(players.users.map((player) => player.id));
+  if (
+    !assignments || typeof assignments !== 'object' ||
+    Array.isArray(assignments) ||
+    Object.keys(assignments).some((id) => !knownIds.has(id))
+  ) {
+    throw new Error('Invalid published player assignments');
+  }
+  return {
+    ...players,
+    users: players.users.map((player) => ({
+      ...player,
+      questionVersion: Object.hasOwn(assignments, player.id)
+        ? assignments[player.id]
+        : player.questionVersion,
+    })),
+  };
+}
+
+async function readHostedQuestionConfig(players, config) {
   try {
     if (config) {
-      const { questions } = (await readPublishedRow(config, 'challenge_question_bank', {
-        id: 'eq.current', select: 'questions',
+      // Older installations expose only id and questions. Both shapes are public.
+      const { questions, assignments = {}, question_revision = null } =
+        (await readPublishedRow(config, 'challenge_question_bank', {
+          id: 'eq.current', select: '*',
       })) ?? {};
+      const assignedPlayers = applyQuestionAssignments(players, assignments);
       validateQuestionBank(questions);
-      validateChallengeUsers(players, questions.versions);
-      challengeLog('info', 'App', 'Using questions from Supabase');
-      return questions;
+      validateChallengeUsers(assignedPlayers, questions.versions);
+      challengeLog('info', 'App', 'Using questions from Supabase', {
+        assignedPlayerCount: Object.keys(assignments).length,
+        questionRevision: question_revision,
+      });
+      return { questions, players: assignedPlayers, questionRevision: question_revision };
     }
   } catch {
     challengeLog('warn', 'Supabase', 'Question bank could not be read or validated');
   }
   challengeLog('info', 'App', 'Loading bundled questions');
-  return readStaticConfig('questions.json');
+  return { questions: await readStaticConfig('data/questions.json'), players };
 }
 
 async function readHostedProgress(config, session) {
@@ -437,21 +471,21 @@ async function readChallengeConfig() {
   challengeLog('info', 'App', 'Startup began');
   if (questionBankAsset.protocol === 'file:') {
     challengeLog('info', 'App', 'Loading offline question bank');
-    await loadQuestionBankScript('questions.offline.js');
+    await loadQuestionBankScript('data/questions.offline.js');
     return offlineChallengeConfig;
   }
   const [players, config] = await Promise.all([
-    readStaticConfig('users.json'),
+    readStaticConfig('data/users.json'),
     readSupabaseConfig(),
   ]);
-  const [questions, { session, progress }] = await Promise.all([
-    readHostedQuestions(players, config),
+  const [questionConfig, { session, progress }] = await Promise.all([
+    readHostedQuestionConfig(players, config),
     readProgressSession(config).then(async (session) => ({
       session,
       progress: await readHostedProgress(config, session),
     })),
   ]);
-  return { questions, players, progress, config, session };
+  return { ...questionConfig, progress, config, session };
 }
 
 const challengeDomReady = new Promise((resolve) => {
@@ -461,20 +495,27 @@ const challengeDomReady = new Promise((resolve) => {
 // Validate before loading the ordered classic scripts. Each script can use
 // globals set by earlier scripts and the picker stays disabled until startup.
 Promise.all([readChallengeConfig(), challengeDomReady])
-  .then(async ([{ questions, players, progress, config, session }]) => {
+  .then(async ([{ questions, players, questionRevision = null, progress, config, session }]) => {
     validateQuestionBank(questions);
     validateChallengeUsers(players, questions.versions);
     questionBank = questions;
-    challengeUsers = new Map(players.users.map((user) => [user.id, user]));
+    challengeUsers = new Map(players.users.map((user) => [
+      user.id, { ...user, questionRevision },
+    ]));
     publishedChallengeProgress = progress ?? null;
     if (session) progressStorageKey += ':' + config.url + ':' + session.user.id;
     for (const name of [
-      'challenge.js',
-      'clock.js',
-      'parent-report.js',
-      'progress-backup.js',
-      'money-journey.js',
-      'extra-trophies.js',
+      'app/challenge.js',
+      'progress/progress-recovery.js',
+      'activities/math-round.js',
+      'activities/topic-quiz.js',
+      'progress/round-checkpoint.js',
+      'activities/clock.js',
+      'progress/parent-report.js',
+      'progress/progress-backup.js',
+      'activities/million-mission.js',
+      'activities/money-journey.js',
+      'progress/extra-trophies.js',
     ]) {
       await loadQuestionBankScript(name);
     }
@@ -482,7 +523,9 @@ Promise.all([readChallengeConfig(), challengeDomReady])
     renderProgressLogin(config, session);
     document.querySelector('main').inert = false;
     document.getElementById('questionBankStatus').hidden = true;
-    challengeLog('info', 'App', 'Startup complete');
+    challengeLog('info', 'App', 'Startup complete', {
+      playerCount: challengeUsers.size,
+    });
   })
   .catch(() => {
     challengeLog('error', 'App', 'Startup failed');

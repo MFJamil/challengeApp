@@ -24,7 +24,7 @@ const art = {
  * Bind the iframe controls for one player and question version. Restore their
  * checkpoint when its version and position are compatible.
  */
-function initializeBikeQuiz({ id: playerId, questionVersion }, questions) {
+function initializeBikeQuiz({ id: playerId, questionVersion, questionRevision }, questions) {
   let i = 0,
     score = 0,
     answered = false,
@@ -35,6 +35,7 @@ function initializeBikeQuiz({ id: playerId, questionVersion }, questions) {
     if (
       cp &&
       (cp.questionVersion == null || cp.questionVersion === questionVersion) &&
+      (cp.questionRevision ?? null) === questionRevision &&
       cp.i >= 0 &&
       cp.i < questions.length
     ) {
@@ -52,7 +53,7 @@ function initializeBikeQuiz({ id: playerId, questionVersion }, questions) {
     try {
       localStorage.setItem(
         BIKE_KEY,
-        JSON.stringify({ questionVersion, i, score, answered }),
+        JSON.stringify({ questionVersion, questionRevision, i, score, answered }),
       );
     } catch (e) {}
   };
@@ -78,8 +79,8 @@ function initializeBikeQuiz({ id: playerId, questionVersion }, questions) {
     // Relative paths in the srcdoc iframe resolve against the parent page.
     $('art').innerHTML =
       q.illustration === 'bike'
-        ? '<img class=\"scene-img\" alt=\"Zwei Kinder kontrollieren ihr Fahrrad vor der Fahrt\" src=\"bella-assets/bike-scene.jpg\">'
-        : '<img alt="Bella und Zac kontrollieren ihr Fahrrad" style="width:100%;max-height:300px;object-fit:cover;border-radius:20px" src="bella-assets/bike-scene.jpg">';
+        ? '<img class=\"scene-img\" alt=\"Zwei Kinder kontrollieren ihr Fahrrad vor der Fahrt\" src=\"bella-assets/images/bike-scene.jpg\">'
+        : '<img alt="Bella und Zac kontrollieren ihr Fahrrad" style="width:100%;max-height:300px;object-fit:cover;border-radius:20px" src="bella-assets/images/bike-scene.jpg">';
     $('lesson').textContent = q.lesson;
     $('question').textContent = q.question;
     $('answers').replaceChildren();
